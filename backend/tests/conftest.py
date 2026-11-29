@@ -40,7 +40,9 @@ def db(engine):
 
 @pytest.fixture
 def app(settings):
-    return create_app(settings)
+    app = create_app(settings)
+    Base.metadata.create_all(app.state.engine)  # en los tests no hace falta Alembic
+    return app
 
 
 @pytest.fixture

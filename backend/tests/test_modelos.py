@@ -38,7 +38,7 @@ def contar(db, modelo) -> int:
 
 
 def test_usuario_con_perfil_habilidades_y_preferencias(db):
-    python = Habilidad(nombre="python", categoria="programacion")
+    python = Habilidad(nombre="Python", clave="python", categoria="programacion")
     usuario = Usuario(
         nombre="Miriam",
         perfil=Perfil(
@@ -54,7 +54,7 @@ def test_usuario_con_perfil_habilidades_y_preferencias(db):
 
     guardado = db.scalar(select(Usuario))
     assert guardado.perfil.idiomas == [{"idioma": "Inglés", "nivel": "C1"}]
-    assert guardado.perfil.habilidades[0].habilidad.nombre == "python"
+    assert guardado.perfil.habilidades[0].habilidad.nombre == "Python"
     assert guardado.perfil.habilidades[0].nivel is NivelHabilidad.AVANZADO
     assert guardado.preferencias.ubicaciones == ["Madrid", "Barcelona"]
     assert guardado.preferencias.palabras_excluidas == []  # valor por defecto
