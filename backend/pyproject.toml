@@ -1,12 +1,14 @@
 [project]
 name = "buscador-practicas-backend"
-version = "0.1.0"
+version = "0.2.0"
 description = "API del Buscador Automático de Prácticas (FastAPI)"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.165.0",
     "pydantic-settings>=2.16.3",
+    "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.55.0",
 ]
 
@@ -29,3 +31,11 @@ target-version = "py312"
 [tool.ruff.lint]
 # E/F: errores básicos · I: orden de imports · UP: sintaxis moderna · B: bugs comunes
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+# La carpeta alembic/ del proyecto no es el paquete alembic
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+# Las migraciones las genera Alembic; no se reescriben a mano por estilo.
+"alembic/versions/*" = ["E501", "I", "UP"]
