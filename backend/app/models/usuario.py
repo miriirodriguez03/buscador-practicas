@@ -61,8 +61,11 @@ class Habilidad(Base):
     __tablename__ = "habilidades"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    # Nombre normalizado (minúsculas, sin tildes) para no duplicar "Python" y "python"
-    nombre: Mapped[str] = mapped_column(String(100), unique=True)
+    # Como se escribió la primera vez ("SolidWorks"); es lo que se muestra
+    nombre: Mapped[str] = mapped_column(String(100))
+    # Normalizado ("solidworks", ver utils.texto.normalizar) para no duplicar
+    # "Python", "python" y "Pythón"
+    clave: Mapped[str] = mapped_column(String(100), unique=True)
     categoria: Mapped[str | None] = mapped_column(String(50))
 
 

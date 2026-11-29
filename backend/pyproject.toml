@@ -1,6 +1,6 @@
 [project]
 name = "buscador-practicas-backend"
-version = "0.2.0"
+version = "0.3.0"
 description = "API del Buscador Automático de Prácticas (FastAPI)"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -8,6 +8,7 @@ dependencies = [
     "alembic>=1.20.1",
     "fastapi>=0.165.0",
     "pydantic-settings>=2.16.3",
+    "pydantic[email]>=2.14.4",
     "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.55.0",
 ]
