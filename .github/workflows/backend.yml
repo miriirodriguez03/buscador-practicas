@@ -1,14 +1,21 @@
 name: Backend
 
-# Tests y lint de la API (carpeta backend/). Solo se lanza si cambia algo del backend.
+# Tests y lint de la API (carpeta backend/). Se lanza si cambia el backend o el buscador
+# actual (src/), que el backend reutiliza, o sus respuestas grabadas de Workday.
 on:
   push:
     paths:
       - "backend/**"
+      - "src/**"
+      - "tests/fixtures/**"
+      - "pyproject.toml"
       - ".github/workflows/backend.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "src/**"
+      - "tests/fixtures/**"
+      - "pyproject.toml"
       - ".github/workflows/backend.yml"
 
 permissions:

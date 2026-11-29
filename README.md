@@ -8,6 +8,10 @@ con las ofertas cuyo título indica prácticas o beca, las clasifica en **Españ
 **otros países** y abre un *issue* en este repositorio con las ofertas nuevas.
 Como GitHub te notifica los issues, te llega el aviso al correo o al móvil.
 
+> **Nueva aplicación en desarrollo** (carpeta [`backend/`](backend/README.md)): API con
+> perfil, preferencias y base de datos de ofertas, que reutiliza este buscador. Mientras
+> tanto, el buscador descrito aquí sigue funcionando igual.
+
 ## Cómo funciona
 
 1. **Tu PC** ejecuta `ejecutar_local.ps1` todos los días (por defecto a las 09:00 y

@@ -2,7 +2,7 @@
 
 Arrancar en desarrollo (desde la carpeta backend/):
     uv run alembic upgrade head
-    uv run uvicorn app.main:app --reload
+    uv run uvicorn app.main:app --reload --reload-dir app
 """
 import logging
 from collections.abc import AsyncIterator

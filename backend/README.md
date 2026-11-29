@@ -15,7 +15,7 @@ cd backend
 uv sync                      # crea .venv e instala las dependencias exactas de uv.lock
 copy .env.example .env       # (Linux/macOS: cp .env.example .env)
 uv run alembic upgrade head  # crea/actualiza la base de datos en data/practicas.db
-uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload --reload-dir app
 ```
 
 - Estado (API y base de datos): <http://127.0.0.1:8000/api/health>
@@ -48,6 +48,27 @@ Todos se pueden probar desde <http://127.0.0.1:8000/docs> («Try it out»).
   `presencial`, `hibrida` y `remota` (lista vacía = cualquiera).
 - Los datos no válidos devuelven 422 indicando el campo y el motivo; los campos
   desconocidos también se rechazan, para detectar erratas.
+
+## Recopilar ofertas
+
+```powershell
+uv run python -m app.recopilar                       # todas las empresas de config.yaml
+uv run python -m app.recopilar --empresa Philips     # solo algunas (se puede repetir)
+```
+
+Lee las empresas, los términos de búsqueda y los filtros de título del `config.yaml`
+del repositorio, y guarda las prácticas en la base de datos de la app. **No crea
+issues ni modifica `ofertas_vistas.csv`**: eso sigue haciéndolo `buscar_ofertas.py`.
+
+- Reutiliza el código del buscador actual (`src/buscador`): búsqueda en Workday,
+  pausas entre peticiones, reintentos ante errores 429/5xx y filtro por título.
+- De cada oferta guarda además la **descripción del puesto**, el país y la modalidad
+  (si el portal la indica en la ubicación o en su campo de tipo de puesto).
+- Si una oferta ya estaba, se actualiza (sin duplicarla ni perder datos); si había
+  caducado y vuelve a aparecer, se marca de nuevo como activa.
+- Cada empresa queda anotada en `ejecuciones_busqueda` (completada o fallida, con el
+  motivo). Si una empresa falla, no se guarda nada de ella y se sigue con las demás.
+- Como Workday bloquea los servidores en la nube, hay que ejecutarlo desde tu PC.
 
 ## Base de datos y migraciones
 
@@ -100,10 +121,14 @@ app/
   api/deps.py        dependencias comunes (configuración, sesión de base de datos)
   api/routes/        endpoints: health, perfil, preferencias
   schemas/           qué acepta y devuelve la API, y cómo se valida (Pydantic)
-  services/          lógica de negocio (perfil_service.py)
+  services/          lógica de negocio (perfil_service.py, ingesta.py)
+  sources/           fuentes de ofertas: formato común (base.py) y Workday
+  pipeline/          procesado de ofertas (huella para detectar duplicados)
+  recopilar.py       comando para buscar ofertas y guardarlas
   utils/texto.py     limpieza y normalización de textos
   db/                motor, sesiones, clase base y tipo de fecha UTC
   models/            tablas (usuario.py, oferta.py) y valores permitidos (enums.py)
 alembic/             migraciones de la base de datos
-tests/               tests con pytest + TestClient
+tests/               tests con pytest + TestClient; las fuentes se prueban con las
+                     respuestas reales de Workday grabadas en ../tests/fixtures/
 ```
