@@ -11,7 +11,7 @@ from datetime import date
 
 import requests
 from buscador.fechas import estimar_fecha, fecha_iso_valida
-from buscador.filtros import pasa_titulo
+from buscador.filtros import contiene_alguna, pasa_titulo
 from buscador.fuentes.workday import FuenteWorkday
 from buscador.http import ClienteHttp
 from buscador.modelos import Resultado
@@ -72,12 +72,15 @@ class FuenteWorkdayApp(Fuente):
         wd = self._workday
         pais = (ficha.get("country") or {}).get("descriptor") or None
 
-        # Ubicación completa como la calcula el buscador actual; si no hay ficha, la del listado
+        # Ubicación completa (principal + adicionales); si no hay ficha, la del listado
         trozos = [ficha.get("location", "")]
         for extra in ficha.get("additionalLocations") or []:
             trozos.append(extra if isinstance(extra, str) else str(extra.get("descriptor", "")))
-        trozos.append(pais or "")
-        ubicacion = ", ".join(t for t in trozos if t) or resultado.ubicacion or None
+        texto = ", ".join(t for t in trozos if t)
+        # El país solo se añade si no aparece ya ("Madrid, Spain" y no "Madrid, Spain, Spain")
+        if pais and not contiene_alguna(texto, [pais]):
+            texto = ", ".join(t for t in (texto, pais) if t)
+        ubicacion = texto or resultado.ubicacion or None
 
         # startDate es la fecha exacta de publicación; si no está, se estima del listado
         fecha_exacta = fecha_iso_valida(ficha.get("startDate"))

@@ -41,11 +41,25 @@ Todos se pueden probar desde <http://127.0.0.1:8000/docs> («Try it out»).
 | `PUT` | `/api/perfil/habilidades` | Sustituir la lista de habilidades (`nombre`, `nivel`, `categoria`) |
 | `DELETE` | `/api/perfil` | Borrar todos los datos personales (las ofertas se conservan) |
 | `GET` / `PUT` | `/api/preferencias` | Ver y guardar los filtros de búsqueda |
+| `GET` | `/api/ofertas` | Buscar entre las ofertas guardadas (filtros, orden y páginas) |
+| `GET` | `/api/ofertas/{id}` | Una oferta completa, con la descripción del puesto |
+| `GET` | `/api/ofertas/resumen` | Ofertas activas por empresa y por país |
+| `GET` | `/api/ejecuciones` | Últimas búsquedas: resultado y errores por empresa |
 
 - Las habilidades escritas de distinta forma («Python», «pythón ») cuentan como una
   sola y se muestran como se escribieron la primera vez.
 - En las preferencias se quitan los repetidos y los vacíos; `modalidades` acepta
   `presencial`, `hibrida` y `remota` (lista vacía = cualquiera).
+- `/api/ofertas` muestra por defecto las **activas**, las más recientes primero, y
+  aplica tus **preferencias**: ubicaciones (en la ubicación o el país), palabras
+  excluidas (en el título), modalidades y duración máxima. Lo que una oferta no indica
+  (modalidad, duración, ubicación) no la descarta. `usar_preferencias=false` lo
+  muestra todo. Filtros: `q` (texto en título, empresa o descripción, sin importar
+  tildes), `empresa`, `pais`, `modalidad`, `publicada_desde`, `estado`
+  (`activas`/`expiradas`/`todas`), `orden` (`recientes`/`empresa`), `pagina` y
+  `por_pagina`. Para varios valores se repite el parámetro: `?pais=Spain&pais=Germany`.
+- Las *palabras clave* de las preferencias no filtran: ya se usaron al recopilar
+  (qué es una práctica) y en la fase 4 servirán para ordenar por relevancia.
 - Los datos no válidos devuelven 422 indicando el campo y el motivo; los campos
   desconocidos también se rechazan, para detectar erratas.
 
@@ -119,9 +133,9 @@ app/
   core/config.py     configuración por variables de entorno
   core/logging.py    formato común de los logs
   api/deps.py        dependencias comunes (configuración, sesión de base de datos)
-  api/routes/        endpoints: health, perfil, preferencias
+  api/routes/        endpoints: health, perfil, preferencias, ofertas
   schemas/           qué acepta y devuelve la API, y cómo se valida (Pydantic)
-  services/          lógica de negocio (perfil_service.py, ingesta.py)
+  services/          lógica de negocio (perfil, ingesta y consulta de ofertas)
   sources/           fuentes de ofertas: formato común (base.py) y Workday
   pipeline/          procesado de ofertas (huella para detectar duplicados)
   recopilar.py       comando para buscar ofertas y guardarlas

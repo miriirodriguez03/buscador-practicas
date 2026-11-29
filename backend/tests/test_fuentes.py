@@ -49,7 +49,7 @@ def test_recopila_solo_practicas_con_los_datos_de_la_ficha(config, parametros):
     assert kulim.id_externo == "medtronic/MedtronicCareers/job/Kulim-Kedah-Malaysia/Intern_R78860"
     assert kulim.url == f"{MEDTRONIC_WEB}/job/Kulim-Kedah-Malaysia/Intern_R78860"
     assert kulim.pais == "Malaysia"
-    assert kulim.ubicacion == "Kulim, Kedah, Malaysia, Malaysia"
+    assert kulim.ubicacion == "Kulim, Kedah, Malaysia"  # sin repetir el país
     assert kulim.fecha_publicacion == date(2026, 10, 8)
     assert kulim.fecha_exacta is True
 
