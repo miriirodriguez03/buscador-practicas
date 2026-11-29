@@ -16,3 +16,6 @@ logs/
 
 # Secretos locales
 .env
+
+# Backend: base de datos local
+backend/data/
