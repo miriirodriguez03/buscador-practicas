@@ -136,7 +136,12 @@ def test_updated_at_cambia_al_modificar(db):
     db.add(nueva_oferta())
     db.commit()
     oferta = db.scalar(select(Oferta))
-    antes = oferta.updated_at
+    # Fecha antigua puesta a mano: en Windows el reloj avanza cada ~15 ms y, si los dos
+    # commits caen en el mismo «tic», la fecha no cambiaría aunque onupdate funcione.
+    antes = datetime(2020, 1, 1, tzinfo=UTC)
+    oferta.updated_at = antes  # al asignarla a mano, onupdate no la sobrescribe
+    db.commit()
+    assert oferta.updated_at == antes
     oferta.titulo = "Biomedical Engineering Intern"
     db.commit()
     assert oferta.updated_at > antes
