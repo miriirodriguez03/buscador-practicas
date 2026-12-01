@@ -4,9 +4,10 @@ from enum import StrEnum
 from typing import Annotated
 
 from fastapi import Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.models import EstadoEjecucion, EstadoOferta, Modalidad
+from app.models import EstadoEjecucion, EstadoOferta, EstadoUsuarioOferta, Modalidad
+from app.schemas.perfil import Entrada
 
 
 class FiltroEstado(StrEnum):
@@ -33,6 +34,10 @@ class FiltrosOfertas(BaseModel):
     modalidad: list[Modalidad] = Field(default_factory=list)
     publicada_desde: date | None = Field(None, description="AAAA-MM-DD")
     estado: FiltroEstado = FiltroEstado.ACTIVAS
+    seguimiento: list[EstadoUsuarioOferta] = Field(
+        default_factory=list,
+        description="Uno o varios estados de seguimiento. Sin indicar: todos menos descartada",
+    )
     usar_preferencias: bool = Field(
         True,
         description="Aplicar tus ubicaciones, palabras excluidas, modalidades y duración máxima",
@@ -44,6 +49,32 @@ class FiltrosOfertas(BaseModel):
 
 # Para declararlo en el endpoint: los campos de lista se leen de la URL repetidos
 FiltrosQuery = Annotated[FiltrosOfertas, Query()]
+
+
+# ── Seguimiento: lo que el usuario hace con cada oferta ───────────────────
+
+
+class SeguimientoEntrada(Entrada):
+    """Cuerpo de PATCH /api/ofertas/{id}/seguimiento: solo cambia lo que se envía."""
+
+    estado: EstadoUsuarioOferta | None = None
+    notas: str | None = Field(None, max_length=5000, description='"" borra la nota')
+
+    @model_validator(mode="after")
+    def _algo_que_cambiar(self):
+        if not self.model_fields_set:
+            raise ValueError("Indica el estado, las notas o ambos.")
+        if "estado" in self.model_fields_set and self.estado is None:
+            raise ValueError("El estado no puede quedar vacío.")
+        return self
+
+
+class Seguimiento(BaseModel):
+    """Estado de la oferta para el usuario. Si nunca la ha tocado, es «nueva»."""
+
+    estado: EstadoUsuarioOferta = EstadoUsuarioOferta.NUEVA
+    notas: str | None = None
+    actualizado: datetime | None = None  # None: nunca se ha cambiado
 
 
 class OfertaResumen(BaseModel):
@@ -64,6 +95,8 @@ class OfertaResumen(BaseModel):
     url: str
     url_inscripcion: str | None
     primera_vez: datetime
+    # No es un atributo de Oferta: lo rellena el servicio con el UsuarioOferta del usuario
+    seguimiento: Seguimiento = Field(default_factory=Seguimiento)
 
 
 class OfertaDetalle(OfertaResumen):
@@ -92,6 +125,8 @@ class ResumenOfertas(BaseModel):
     expiradas: int
     por_empresa: list[Recuento]  # solo activas, de más a menos
     por_pais: list[Recuento]
+    # Ofertas activas en cada estado de seguimiento (todos los estados, aunque sea 0)
+    por_seguimiento: dict[EstadoUsuarioOferta, int]
 
 
 class EjecucionSalida(BaseModel):

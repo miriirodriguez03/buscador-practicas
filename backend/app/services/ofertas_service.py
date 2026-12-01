@@ -15,19 +15,24 @@ from sqlalchemy.orm import Session
 from app.models import (
     EjecucionBusqueda,
     EstadoOferta,
+    EstadoUsuarioOferta,
     Modalidad,
     Oferta,
     PreferenciasBusqueda,
+    Usuario,
+    UsuarioOferta,
 )
 from app.schemas.oferta import (
     FiltroEstado,
     FiltrosOfertas,
+    OfertaDetalle,
     OfertaResumen,
     Orden,
     PaginaOfertas,
     Recuento,
     ResumenOfertas,
 )
+from app.services import seguimiento_service
 from app.utils.texto import normalizar
 
 
@@ -85,16 +90,23 @@ def cumple_preferencias(oferta: Oferta, p: PreferenciasBusqueda) -> bool:
     )
 
 
-def listar(
-    db: Session, f: FiltrosOfertas, preferencias: PreferenciasBusqueda | None
-) -> PaginaOfertas:
+def listar(db: Session, f: FiltrosOfertas, usuario: Usuario | None) -> PaginaOfertas:
     ofertas = db.scalars(_consulta_base(f)).all()
 
     if f.q and f.q.strip():
         ofertas = [o for o in ofertas if _contiene_texto(o, f.q)]
+    preferencias = usuario.preferencias if usuario else None
     aplicar = f.usar_preferencias and preferencias is not None
     if aplicar:
         ofertas = [o for o in ofertas if cumple_preferencias(o, preferencias)]
+
+    # Sin filtro de seguimiento se muestran todas menos las descartadas
+    seguimientos = seguimiento_service.de_usuario(db, usuario)
+    visibles = set(f.seguimiento) or set(EstadoUsuarioOferta) - {EstadoUsuarioOferta.DESCARTADA}
+    ofertas = [
+        o for o in ofertas
+        if seguimiento_service.estado_de(seguimientos.get(o.id)) in visibles
+    ]
 
     total = len(ofertas)
     inicio = (f.pagina - 1) * f.por_pagina
@@ -105,13 +117,27 @@ def listar(
         paginas=math.ceil(total / f.por_pagina),
         preferencias_aplicadas=aplicar,
         ofertas=[
-            OfertaResumen.model_validate(o) for o in ofertas[inicio : inicio + f.por_pagina]
+            _a_resumen(o, seguimientos.get(o.id))
+            for o in ofertas[inicio : inicio + f.por_pagina]
         ],
     )
 
 
+def _a_resumen(oferta: Oferta, seguimiento: UsuarioOferta | None) -> OfertaResumen:
+    resumen = OfertaResumen.model_validate(oferta)
+    resumen.seguimiento = seguimiento_service.a_salida(seguimiento)
+    return resumen
+
+
 def obtener(db: Session, oferta_id: int) -> Oferta | None:
     return db.get(Oferta, oferta_id)
+
+
+def a_detalle(db: Session, oferta: Oferta, usuario: Usuario | None) -> OfertaDetalle:
+    detalle = OfertaDetalle.model_validate(oferta)
+    seguimiento = seguimiento_service.de_usuario(db, usuario).get(oferta.id)
+    detalle.seguimiento = seguimiento_service.a_salida(seguimiento)
+    return detalle
 
 
 def _recuento(db: Session, columna) -> list[Recuento]:
@@ -125,13 +151,14 @@ def _recuento(db: Session, columna) -> list[Recuento]:
     return [Recuento(nombre=nombre, ofertas=total) for nombre, total in filas]
 
 
-def resumen(db: Session) -> ResumenOfertas:
+def resumen(db: Session, usuario: Usuario | None) -> ResumenOfertas:
     por_estado = dict(db.execute(select(Oferta.estado, func.count()).group_by(Oferta.estado)).all())
     return ResumenOfertas(
         activas=por_estado.get(EstadoOferta.ACTIVA, 0),
         expiradas=por_estado.get(EstadoOferta.EXPIRADA, 0),
         por_empresa=_recuento(db, Oferta.empresa),
         por_pais=_recuento(db, Oferta.pais),
+        por_seguimiento=seguimiento_service.recuento(db, usuario),
     )
 
 
