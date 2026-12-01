@@ -111,21 +111,22 @@ Convenciones y decisiones ya tomadas:
 
 ## Estado y plan
 
-Hecho (PR #15–#19): esqueleto FastAPI, base de datos y migraciones, perfil/habilidades/
+Hecho (PR #15–#19 y 2.8): esqueleto FastAPI, base de datos y migraciones, perfil/habilidades/
 preferencias, recopilación de Workday (primera ejecución real: 589 prácticas de 16 empresas),
-consulta y filtrado de ofertas. Mi perfil, 38 habilidades y preferencias ya están cargados.
+consulta y filtrado de ofertas, y **seguimiento** por oferta (estado + notas,
+`PATCH /api/ofertas/{id}/seguimiento`; sin fila en `usuario_ofertas` = «nueva»; las
+descartadas se ocultan por defecto). Mi perfil, 38 habilidades y preferencias ya están cargados.
+En la API se llama «seguimiento» para no confundirlo con `Oferta.estado` (activa/expirada).
 
 Siguiente, en este orden:
 
-1. **2.8 Estados por oferta**: marcar nueva / guardada / pendiente / aplicada / descartada y
-   notas (tabla `usuario_ofertas`, ya existe). Base del panel de control.
-2. **2.5 Adzuna** (API oficial, clave gratuita) como segunda fuente.
-3. **2.6 Duplicados entre fuentes** (huella + similitud con rapidfuzz).
-4. **Fase 3 Automatización**: recopilación periódica, detección de ofertas expiradas (no vistas
+1. **2.5 Adzuna** (API oficial, clave gratuita) como segunda fuente.
+2. **2.6 Duplicados entre fuentes** (huella + similitud con rapidfuzz).
+3. **Fase 3 Automatización**: recopilación periódica, detección de ofertas expiradas (no vistas
    en N ejecuciones), notificaciones de nuevas ofertas compatibles.
-5. **Fase 4 IA**: extraer habilidades de las descripciones, embeddings multilingües locales,
+4. **Fase 4 IA**: extraer habilidades de las descripciones, embeddings multilingües locales,
    porcentaje de compatibilidad con desglose, ayuda para adaptar el CV (LLM opcional).
-6. **Fase 5 Frontend** (React + Vite + TypeScript + Tailwind), **Fase 6** integración,
+5. **Fase 5 Frontend** (React + Vite + TypeScript + Tailwind), **Fase 6** integración,
    **Fase 7** README final, Docker y buenas prácticas de GitHub.
 
 Pendiente menor: importar las preferencias desde `config.yaml`.

@@ -43,7 +43,8 @@ Todos se pueden probar desde <http://127.0.0.1:8000/docs> («Try it out»).
 | `GET` / `PUT` | `/api/preferencias` | Ver y guardar los filtros de búsqueda |
 | `GET` | `/api/ofertas` | Buscar entre las ofertas guardadas (filtros, orden y páginas) |
 | `GET` | `/api/ofertas/{id}` | Una oferta completa, con la descripción del puesto |
-| `GET` | `/api/ofertas/resumen` | Ofertas activas por empresa y por país |
+| `PATCH` | `/api/ofertas/{id}/seguimiento` | Marcar una oferta (guardada, pendiente, aplicada…) o escribir notas |
+| `GET` | `/api/ofertas/resumen` | Ofertas activas por empresa, por país y por estado de seguimiento |
 | `GET` | `/api/ejecuciones` | Últimas búsquedas: resultado y errores por empresa |
 
 - Las habilidades escritas de distinta forma («Python», «pythón ») cuentan como una
@@ -56,8 +57,17 @@ Todos se pueden probar desde <http://127.0.0.1:8000/docs> («Try it out»).
   (modalidad, duración, ubicación) no la descarta. `usar_preferencias=false` lo
   muestra todo. Filtros: `q` (texto en título, empresa o descripción, sin importar
   tildes), `empresa`, `pais`, `modalidad`, `publicada_desde`, `estado`
-  (`activas`/`expiradas`/`todas`), `orden` (`recientes`/`empresa`), `pagina` y
-  `por_pagina`. Para varios valores se repite el parámetro: `?pais=Spain&pais=Germany`.
+  (`activas`/`expiradas`/`todas`), `seguimiento`, `orden` (`recientes`/`empresa`),
+  `pagina` y `por_pagina`. Para varios valores se repite el parámetro:
+  `?pais=Spain&pais=Germany`.
+- **Seguimiento:** cada oferta tiene para ti un estado — `nueva`, `guardada`,
+  `pendiente`, `aplicada` o `descartada` — y unas notas. Una oferta que no has tocado
+  es `nueva`. Con `PATCH /api/ofertas/{id}/seguimiento` solo cambia lo que envíes
+  (`{"estado": "aplicada"}`, `{"notas": "..."}` o ambos); `"notas": ""` borra la nota.
+  Las **descartadas no aparecen** en `/api/ofertas` salvo que las pidas con
+  `?seguimiento=descartada`. Volver a recopilar no cambia tu seguimiento, y
+  `DELETE /api/perfil` lo borra. El recuento `por_seguimiento` del resumen cuenta solo
+  ofertas activas y sin aplicar tus preferencias.
 - Las *palabras clave* de las preferencias no filtran: ya se usaron al recopilar
   (qué es una práctica) y en la fase 4 servirán para ordenar por relevancia.
 - Los datos no válidos devuelven 422 indicando el campo y el motivo; los campos
@@ -109,7 +119,7 @@ ejecutar `uv run alembic upgrade head`.
 | `habilidades`, `perfil_habilidades` | Catálogo de habilidades (`clave` normalizada única) y nivel de cada una en el perfil |
 | `preferencias_busqueda` | Palabras clave y excluidas, sectores, ubicaciones, modalidades, duración |
 | `ofertas` | Ofertas de todas las fuentes (única por `fuente` + `id_externo`) |
-| `usuario_ofertas` | Estado de cada oferta para el usuario y puntuación de compatibilidad (0-100) |
+| `usuario_ofertas` | Seguimiento de cada oferta (estado y notas) y puntuación de compatibilidad (0-100); sin fila = «nueva» |
 | `ejecuciones_busqueda` | Registro de cada búsqueda: inicio, fin, resultado y errores |
 
 Las fechas se guardan siempre en UTC.

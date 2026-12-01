@@ -192,7 +192,10 @@ def test_resumen(con_ofertas):
 
 def test_resumen_sin_ofertas(client):
     assert client.get("/api/ofertas/resumen").json() == {
-        "activas": 0, "expiradas": 0, "por_empresa": [], "por_pais": []
+        "activas": 0, "expiradas": 0, "por_empresa": [], "por_pais": [],
+        "por_seguimiento": {
+            "nueva": 0, "guardada": 0, "pendiente": 0, "aplicada": 0, "descartada": 0,
+        },
     }
 
 
